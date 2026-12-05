@@ -5,3 +5,29 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+# Node & Remotion build/cache
+node_modules/
+.remotion/
+dist/
+build/
+
+# Rendered output videos (heavy MP4s)
+out/
+*.mp4
+*.mov
+*.webm
+
+# Personal voiceovers & large media files (optional: agar private rakhna ho)
+public/voiceover.mp3
+public/media/*.mp4
+
+# Environment variables & API keys (Groq/OpenAI keys)
+.env
+.env.local
+.env.*.local
+
+# Python virtual environment & cache
+venv/
+.venv/
+__pycache__/
+*.pyc
