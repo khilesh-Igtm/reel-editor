@@ -28,6 +28,7 @@
   "scripts": {
     "dev": "remotion studio",
     "build": "remotion bundle",
+    "render": "remotion render MainReel out/final-reel.mp4",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc"
   },

@@ -37,14 +37,15 @@ reel-studio/
 │   ├── components/
 │   │   ├── PaperBackground.tsx        # Warm #F6F2E9 textured paper background with slow scale drift
 │   │   ├── CutoutElement.tsx          # 8px white sticker border, drop shadow, steady spring pop-in
+│   │   ├── NarratorCharacter.tsx      # Bottom-right talking anime/shinobi chibi SVG (or public/character.png)
 │   │   ├── KineticCaptions.tsx        # Lower-center 2-3 word captions with #FFE047 highlight pills
-│   │   ├── SceneRenderer.tsx          # Dispatches scene layouts + optional stickers/camera zoom/SFX
-│   │   └── scenes/                    # Topic-specific interactive UI components
-│   │       ├── DoomscrollAlert.tsx    # Scene 1: Stop-scrolling alert + blurred feed + sticker
-│   │       ├── ConnectionsGrid.tsx    # Scene 2: 4x4 16-word Connections UI + animated solved banner
-│   │       ├── MurdleBoard.tsx        # Scene 3: Detective dossier + 3 sequential clues + logic grid
-│   │       ├── FermiMeter.tsx         # Scene 4: Estimation question + animated target-zone slider
-│   │       └── BrainGamesOutro.tsx    # Scene 5: 3-game summary + animated SAVE FOR LATER CTA
+│   │   ├── SceneRenderer.tsx          # Full-canvas CameraRig + ambient shapes + scene layout dispatch + SFX
+│   │   └── scenes/                    # Topic-specific full-canvas floating UI components
+│   │       ├── DelusionalHook.tsx     # Floating Reality Check vs Future Vision + hand-drawn slash/arrow
+│   │       ├── OptimistFlip.tsx       # Floating Setback -> Opportunity flip stickers + SVG arrow
+│   │       ├── RasRadar.tsx           # Standalone circular RAS radar + branching SVG arrows
+│   │       ├── RealismBreaker.tsx     # Floating Current Reality ≠ Future stickers + Stop Playing Safe stamp
+│   │       └── DelusionalOutro.tsx    # Hero BE DELUSIONAL sticker + animated CTA charge bar
 │   └── data/
 │       └── sample-reel.json           # Active reel payload (audioFile, audioDuration, captions, scenes)
 └── remotion.config.ts                 # Rspack + Tailwind v4 configuration
@@ -57,20 +58,28 @@ reel-studio/
 1. **Aesthetic**:
    - Use the warm off-white textured paper background (`#F6F2E9`, `PaperBackground.tsx`).
    - Wrap visual cards in `CutoutElement` with a thick crisp white sticker border (`8px solid #FFFFFF`) and soft realistic drop shadow.
-2. **Animation Rule (Steady Cutouts)**:
+2. **Animation Rule (Steady Cutouts & Zero Blank Frame 0)**:
    - Drive **all** animations deterministically from `useCurrentFrame()`, `useVideoConfig()`, `spring()`, and `interpolate()`. **Never** use CSS `transition-*` or Tailwind `animate-*` classes.
-   - Give cards and UI elements a snappy `spring()` pop-in entrance and a clean, brief exit fade — **then keep cards completely STEADY**.
+   - **Zero Blank Frames at `00:00.00`**: Frame 0 (`00:00.00`) must NEVER be blank or faded out — the Hook headline, top badge, and primary visual element must always render at `opacity: 1` on the very first frame (including `enterOpacity = 1` on `sceneIndex === 0` in `SceneRenderer.tsx`).
+   - Give cards and UI elements a snappy `spring()` pop-in entrance (from Scene 2 onward) or subtle scale settle on Frame 0, and a clean, brief exit fade — **then keep cards completely STEADY**.
    - **NO robotic 5-frame rotation wiggle.** Do not reintroduce frame-stepped rotation jitter on cards.
    - Prefer individual CSS transform properties (`scale`, `translate`, `rotate`) over combined `transform` strings.
-3. **Visual Richness (No Generic Plain Text Boxes)**:
-   - Always build **topic-specific interactive UI components/mockups** (e.g., `ConnectionsGrid`, `MurdleBoard`, `FermiMeter`, dark syntax-highlighted code boxes, annotated SVG diagrams, browser/chat mockups, or framed B-roll clips) inside `src/components/scenes/` and wire them through `SceneRenderer.tsx`.
-   - Never fall back to repetitive generic plain-text cards when a custom UI visual can illustrate the concept.
-4. **Captions (`KineticCaptions.tsx`)**:
-   - Position in the lower-center safe zone (`bottom: 270`, `padding: 0 70px`), well clear of upper/middle scene cards and bottom YouTube Shorts UI chrome.
+3. **Full-Canvas Floating Elements (No Boxed-In Cards)**:
+   - Never trap a scene's visuals inside a single big rectangular card. Let focal UI graphics float directly on the textured `#F6F2E9` paper canvas inside individual `CutoutElement` stickers, paired with **2–3 surrounding floating mini-stickers** (`top-left`, `top-right`, `mid-left`), **hand-drawn animated SVG arrows/underlines** (`pathLength`/`strokeDashoffset`), and **ambient background motion shapes** (`AmbientCanvasShapes` in `SceneRenderer.tsx`).
+   - Wrap every scene in smooth full-canvas `CameraRig` motion (`cameraZoom`: gentle `1.0 -> 1.07` zoom-in/out or subtle `pan-left`) and stagger floating elements with snappy `spring()` pop-ins via `delayFrames`.
+   - Always build topic-specific interactive UI components/mockups inside `src/components/scenes/` and wire them through `SceneRenderer.tsx`.
+4. **Talking Narrator Character (`NarratorCharacter.tsx`)**:
+   - Render `NarratorCharacter` in the bottom-right corner (`bottom: 180`, `right: 40`, `260px` wide) with a crisp `6px solid #FFFFFF` paper-cutout sticker border and soft drop shadow, keeping clear of lower captions (`paddingRight: 315` in `KineticCaptions.tsx`).
+   - Animate mouth shapes and subtle head/shoulder bounce dynamically whenever a caption word is actively spoken (`word.start` to `word.end`), returning to calm idle breathing during pauses.
+   - Support per-scene `expression` states (`"explaining" | "shocked" | "confident" | "thinking"`) in `ReelScene`, plus automatic swapping if `public/character.png` is present via `getStaticFiles()`.
+5. **Captions (`KineticCaptions.tsx`)**:
+   - Position in the lower safe zone (`bottom: 265`, `paddingLeft: 64`, `paddingRight: 315`), well clear of upper/middle floating graphics, the bottom-right `NarratorCharacter`, and bottom YouTube Shorts UI chrome.
    - Group **2–3 words max** per phrase.
-   - Render bold dark `#18181B` typography (`DISPLAY_FONT` / Montserrat `900`, `64px`) with crisp white stroke/shadow and energetic yellow/amber (`#FFE047`) marker pill highlights + spring scale pop on active spoken words and `highlight: true` keywords.
-5. **Asset & Audio Safety**:
-   - Always resolve local `public/` media/audio assets via `getStaticFiles()` inside React Error Boundaries (`AudioErrorBoundary` / `MediaErrorBoundary`), so missing optional media or SFX files never crash Remotion Studio or headless renders.
+   - Render bold dark `#18181B` typography (`DISPLAY_FONT` / Montserrat `900`, `60px`) with crisp white stroke/shadow and energetic yellow/amber (`#FFE047`) marker pill highlights + spring scale pop on active spoken words and `highlight: true` keywords.
+6. **Asset & Audio Safety (No SFX Overlays & Clip Framing)**:
+   - **Do NOT generate or layer procedural SFX audio tracks over `voiceover.mp3`** (overlapping `<Audio>` elements or rapid `<Sequence>` SFX cues cause playback stuttering and clipping).
+   - Render only the single primary `public/voiceover.mp3` `<Audio>` track at `volume={1}`, resolved via `getStaticFiles()` inside `AudioErrorBoundary` (`MainReel.tsx`), so missing optional media files never crash Remotion Studio or headless renders.
+   - **Never play website screen-recording `.mp4` clips in the Hook or CTA scenes — play each `.mp4` clip strictly during its dedicated website section, and always fill the frame (`objectFit: "cover"`, zero black letterbox bars).**
 
 ---
 

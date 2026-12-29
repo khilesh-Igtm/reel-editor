@@ -7,7 +7,10 @@ import {
   getStaticFiles,
   useVideoConfig,
 } from "remotion";
+import { CyberBackground } from "../components/CyberBackground";
+import { EditorialBackground } from "../components/EditorialBackground";
 import { KineticCaptions } from "../components/KineticCaptions";
+import { NarratorCharacter } from "../components/NarratorCharacter";
 import { PaperBackground } from "../components/PaperBackground";
 import { SceneRenderer } from "../components/SceneRenderer";
 import { ReelConfig } from "../types/reel";
@@ -69,6 +72,7 @@ const resolveAudioSource = (audioFile: string): string | null => {
 };
 
 export const MainReel: React.FC<ReelConfig> = ({
+  theme = "paper",
   audioFile,
   captions,
   scenes,
@@ -78,11 +82,17 @@ export const MainReel: React.FC<ReelConfig> = ({
 
   return (
     <AbsoluteFill>
-      <PaperBackground />
+      {theme === "editorial" ? (
+        <EditorialBackground />
+      ) : theme === "cyber" ? (
+        <CyberBackground />
+      ) : (
+        <PaperBackground />
+      )}
 
       {resolvedAudioSrc ? (
         <AudioErrorBoundary>
-          <Audio src={resolvedAudioSrc} />
+          <Audio src={resolvedAudioSrc} volume={1} />
         </AudioErrorBoundary>
       ) : null}
 
@@ -98,12 +108,14 @@ export const MainReel: React.FC<ReelConfig> = ({
             durationInFrames={durationInFrames}
             layout="none"
           >
-            <SceneRenderer scene={scene} sceneIndex={index} />
+            <SceneRenderer scene={scene} sceneIndex={index} theme={theme} />
           </Sequence>
         );
       })}
 
-      <KineticCaptions captions={captions} />
+      <KineticCaptions captions={captions} theme={theme} />
+
+      <NarratorCharacter captions={captions} scenes={scenes} theme={theme} />
     </AbsoluteFill>
   );
 };

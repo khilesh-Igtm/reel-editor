@@ -5,7 +5,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { ReelCaption } from "../types/reel";
+import { ReelCaption, ReelTheme } from "../types/reel";
 import { DISPLAY_FONT } from "../utils/fonts";
 
 type CaptionGroup = {
@@ -80,6 +80,7 @@ type WordTokenProps = {
   currentTime: number;
   fps: number;
   frame: number;
+  theme: ReelTheme;
 };
 
 const WordToken: React.FC<WordTokenProps> = ({
@@ -87,6 +88,7 @@ const WordToken: React.FC<WordTokenProps> = ({
   currentTime,
   fps,
   frame,
+  theme,
 }) => {
   const isSpoken = currentTime >= caption.start && currentTime < caption.end;
   const hasBeenReached = currentTime >= caption.start;
@@ -113,27 +115,63 @@ const WordToken: React.FC<WordTokenProps> = ({
       : interpolate(popSpring, [0, 1], [0.94, 1.0])
     : 0.98;
 
+  const isCyber = theme === "cyber";
+  const isEditorial = theme === "editorial";
+
+  const pillBg = isEditorial
+    ? caption.highlight
+      ? "#8B1E24"
+      : "#18181B"
+    : isCyber
+      ? caption.highlight
+        ? "#00FF9D"
+        : "#FFE047"
+      : "#FFE047";
+  const textColor = isEditorial
+    ? isHighlighted
+      ? "#FFFFFF"
+      : "#18181B"
+    : isHighlighted
+      ? "#070B14"
+      : isCyber
+        ? "#FFFFFF"
+        : "#18181B";
+  const strokeStyle = isHighlighted
+    ? "0px transparent"
+    : isEditorial
+      ? "9px #F4F4F2"
+      : isCyber
+        ? "10px #050810"
+        : "11px #FFFFFF";
+
   return (
     <span
       className="inline-flex items-center justify-center"
       style={{
         fontFamily: DISPLAY_FONT,
         fontWeight: 900,
-        fontSize: 64,
+        fontSize: 58,
         lineHeight: 1.16,
         letterSpacing: "-0.02em",
-        color: "#18181B",
-        backgroundColor: isHighlighted ? "#FFE047" : "transparent",
+        color: textColor,
+        backgroundColor: isHighlighted ? pillBg : "transparent",
         padding: isHighlighted ? "6px 20px" : "6px 4px",
-        borderRadius: isHighlighted ? 18 : 0,
+        borderRadius: isHighlighted ? (isEditorial ? 12 : 16) : 0,
+        border: isEditorial && isHighlighted ? "1.5px solid #18181B" : "none",
         boxShadow: isHighlighted
-          ? "0 8px 18px rgba(0, 0, 0, 0.18), 0 0 0 4px #FFFFFF"
+          ? isEditorial
+            ? "3px 3px 0px #18181B"
+            : isCyber
+              ? `0 8px 24px ${caption.highlight ? "rgba(0, 255, 157, 0.38)" : "rgba(255, 224, 71, 0.35)"}, 0 0 0 2px rgba(255, 255, 255, 0.85)`
+              : "0 8px 18px rgba(0, 0, 0, 0.18), 0 0 0 4px #FFFFFF"
           : "none",
-        WebkitTextStroke: isHighlighted ? "0px transparent" : "11px #FFFFFF",
+        WebkitTextStroke: strokeStyle,
         paintOrder: "stroke fill",
-        textShadow: isHighlighted
+        textShadow: isHighlighted || isEditorial
           ? "none"
-          : "0 6px 16px rgba(0, 0, 0, 0.16)",
+          : isCyber
+            ? "0 8px 22px rgba(0, 0, 0, 0.85)"
+            : "0 6px 16px rgba(0, 0, 0, 0.16)",
         scale: wordScale,
       }}
     >
@@ -144,10 +182,12 @@ const WordToken: React.FC<WordTokenProps> = ({
 
 export type KineticCaptionsProps = {
   captions: ReelCaption[];
+  theme?: ReelTheme;
 };
 
 export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   captions,
+  theme = "paper",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -181,8 +221,9 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
     <div
       className="pointer-events-none absolute inset-x-0 z-40 flex justify-center"
       style={{
-        bottom: 270,
-        padding: "0 70px",
+        bottom: 265,
+        paddingLeft: 64,
+        paddingRight: 315,
         opacity: groupOpacity,
         translate: `0px ${groupTranslateY}px`,
       }}
@@ -190,9 +231,9 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
       <div
         className="flex flex-wrap items-center justify-center text-center"
         style={{
-          columnGap: 18,
+          columnGap: 16,
           rowGap: 12,
-          maxWidth: 940,
+          maxWidth: 700,
         }}
       >
         {activeGroup.words.map((caption, index) => (
@@ -202,6 +243,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
             currentTime={currentTime}
             fps={fps}
             frame={frame}
+            theme={theme}
           />
         ))}
       </div>
